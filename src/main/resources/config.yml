@@ -1,0 +1,26 @@
+# 全局设置
+repair-interval: 6  # 修复间隔（秒）
+check-inventory: true  # 是否检查背包物品
+require-sneaking: false  # 是否需要潜行才能触发修复
+show-repair-message: false  # 是否显示修复消息
+
+# 修复消息格式
+repair-message: "&a自生附魔修复了 &e{item}&a，消耗 &e{xp}&a 点经验值"
+
+# 附魔等级详细配置
+# 可以为每个等级单独配置以下参数：
+#   xp-cost: 每次修复消耗的经验值
+#   durability: 每次修复的耐久值
+
+levels:
+  1:
+    xp-cost: 2  # 消耗2点经验值
+    durability: 1  # 修复1点耐久
+
+  2:
+    xp-cost: 4  # 消耗4点经验值
+    durability: 2  # 修复2点耐久
+
+  3:
+    xp-cost: 6  # 消耗6点经验值
+    durability: 3  # 修复3点耐久

@@ -1,0 +1,8 @@
+name: FE_FixRepairingEnchant
+version: '1.0'
+main: top.miragedge.fixrepairingenchant.FE_FixRepairingEnchant
+api-version: '1.21'
+prefix: FE_FixRepairingEnchant
+authors: [ F.windEmiko ]
+description: 锐界幻境的自生附魔补丁
+website: miragedge.top
