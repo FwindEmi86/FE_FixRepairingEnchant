@@ -4,24 +4,27 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
-public class FE_FixRepairingEnchant extends JavaPlugin implements Listener {
+public class FE_FixRepairingEnchant extends JavaPlugin {
 
     private Enchantment repairingEnchant = null;
     private long repairInterval; // 修复间隔（ticks）
 
+    // 缓存配置值，避免每 tick 重复读取
+    private boolean requireSneaking;
+    private boolean checkInventory;
+    private boolean showRepairMessage;
+    private String repairMessageTemplate;
+
     @Override
     public void onEnable() {
-        getServer().getPluginManager().registerEvents(this, this);
         saveDefaultConfig();
+        reloadConfigValues();
 
         // 获取修复间隔（秒转换为ticks）
         repairInterval = getConfig().getLong("repair-interval", 5) * 20L;
@@ -39,6 +42,17 @@ public class FE_FixRepairingEnchant extends JavaPlugin implements Listener {
         getLogger().info("Aiyatsbus-fix-自生附魔，插件已启用，修复间隔：" + getConfig().getLong("repair-interval", 6) + "秒");
     }
 
+    /**
+     * 从 config.yml 缓存所有配置值。
+     */
+    private void reloadConfigValues() {
+        requireSneaking = getConfig().getBoolean("require-sneaking", false);
+        checkInventory = getConfig().getBoolean("check-inventory", true);
+        showRepairMessage = getConfig().getBoolean("show-repair-message", false);
+        repairMessageTemplate = getConfig().getString("repair-message",
+                "&a自生附魔修复了 &e{item}&a，消耗 &e{xp}&a 点经验值");
+    }
+
     @Override
     public void onDisable() {
         getLogger().info("Aiyatsbus-fix-自生附魔，插件已禁用");
@@ -53,7 +67,7 @@ public class FE_FixRepairingEnchant extends JavaPlugin implements Listener {
                     if (player == null || !player.isOnline()) continue;
 
                     // 检查是否需要潜行
-                    if (getConfig().getBoolean("require-sneaking", false) && !player.isSneaking()) {
+                    if (requireSneaking && !player.isSneaking()) {
                         continue;
                     }
 
@@ -78,7 +92,7 @@ public class FE_FixRepairingEnchant extends JavaPlugin implements Listener {
         checkAndRepairItem(player, player.getInventory().getBoots(), mainHandItem, offHandItem);
 
         // 处理背包物品（如果启用）
-        if (getConfig().getBoolean("check-inventory", true)) {
+        if (checkInventory) {
             for (ItemStack item : player.getInventory().getStorageContents()) {
                 if (item == null || item.getType().isAir()) continue;
                 checkAndRepairItem(player, item, mainHandItem, offHandItem);
@@ -104,11 +118,10 @@ public class FE_FixRepairingEnchant extends JavaPlugin implements Listener {
     }
 
     private boolean isItemInHand(ItemStack item, ItemStack mainHandItem, ItemStack offHandItem) {
-        // 检查物品是否在主手或副手
-        if (mainHandItem != null && mainHandItem.equals(item)) {
-            return true;
-        }
-        return offHandItem != null && offHandItem.equals(item);
+        // 使用引用比较（传入的 item 直接来自 inventory 方法，同一对象）
+        // 避免 ItemStack.equals() 因物品数量不一致导致的误判
+        return (mainHandItem != null && mainHandItem == item)
+            || (offHandItem != null && offHandItem == item);
     }
 
     private void tryRepairItem(Player player, ItemStack item, RepairConfig config) {
@@ -141,8 +154,8 @@ public class FE_FixRepairingEnchant extends JavaPlugin implements Listener {
         item.setItemMeta((ItemMeta) damageable);
 
         // 显示消息
-        if (getConfig().getBoolean("show-repair-message", false)) {
-            String message = getConfig().getString("repair-message", "&a自生附魔修复了 &e{item}&a，消耗 &e{xp}&a 点经验值")
+        if (showRepairMessage) {
+            String message = repairMessageTemplate
                     .replace("{item}", getItemName(item))
                     .replace("{xp}", String.valueOf(config.xpCost))
                     .replace("{level}", String.valueOf(config.enchantLevel))
@@ -227,11 +240,6 @@ public class FE_FixRepairingEnchant extends JavaPlugin implements Listener {
             return item.getItemMeta().getDisplayName();
         }
         return item.getType().name().toLowerCase().replace("_", " ");
-    }
-
-    @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent event) {
-        // 这里不需要清理，因为我们没有保存任何玩家数据
     }
 
     private static class RepairConfig {
